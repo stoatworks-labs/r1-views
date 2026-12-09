@@ -90,9 +90,10 @@ def main():
         for cid, t, x, y, w, h, tt, ti, tc, tp, tr in rows:
             rows_ap = tp and tp.startswith("ArrayProcessing_")
             if rows_ap and not q("select 1 from Cabinets c join ArrayProcessingSlots s on "
-                                 "s.SourceGroupId=c.SourceGroupId where c.DeviceId=? and "
-                                 "c.AmplifierChannel=? and s.Slot=?", ti, tc, tr):
-                bad.append(f"control {cid}: channel {ti}/{tc} has no AP slot {tr}")
+                                 "s.SourceGroupId=c.SourceGroupId join SourceGroups g on "
+                                 "g.SourceGroupId=c.SourceGroupId where g.ArrayProcessingEnable and "
+                                 "c.DeviceId=? and c.AmplifierChannel=? and s.Slot=?", ti, tc, tr):
+                bad.append(f"control {cid}: channel {ti}/{tc} has no AP slot {tr}, or its array has ArrayProcessing off")
             if tt == 2 and not q("select 1 from AmplifierChannels where DeviceId=? and AmplifierChannel=?", ti, tc):
                 bad.append(f"control {cid}: no amp channel {ti}/{tc}")
             if tt == 0 and not q("select 1 from Groups where GroupId=?", ti):

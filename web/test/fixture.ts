@@ -20,6 +20,10 @@ export interface FixtureOptions {
   twoCabinets?: boolean
   /** Leave out every D6, so every group is 10 s amps only. */
   noD6?: boolean
+  /** Switch ArrayProcessing off on the array, which keeps its slot rows. */
+  apOff?: boolean
+  /** Put Balcony (3/4) in a SUB array, with nothing in its name to say so. */
+  subArray?: boolean
 }
 
 export async function fixture(o: FixtureOptions = {}): Promise<Uint8Array> {
@@ -48,13 +52,14 @@ export async function fixture(o: FixtureOptions = {}): Promise<Uint8Array> {
   for (const [dev, ch, name, spk, sg] of chans) {
     r('insert into AmplifierChannels(DeviceId,AmplifierChannel,Name) values(?,?,?)', dev, ch, name)
     r('insert into Cabinets(DeviceId,AmplifierChannel,SpeakerId,SourceGroupId,PositionIndex,OrderIndex) values(?,?,?,?,1,1)',
-      dev, ch, spk, sg)
+      dev, ch, spk, o.subArray && dev === 3 && ch === 4 ? 3 : sg)
   }
   if (o.twoCabinets) {
     r('insert into Cabinets(DeviceId,AmplifierChannel,SpeakerId,SourceGroupId,PositionIndex,OrderIndex) values(3,3,20,2,2,1)')
   }
   r("insert into SourceGroups(SourceGroupId,Type,Name,OrderIndex) values(1,4,'Group 1',0)")
-  r("insert into SourceGroups(SourceGroupId,Type,Name,OrderIndex) values(2,1,'Array',1)")
+  r("insert into SourceGroups(SourceGroupId,Type,Name,OrderIndex,ArrayProcessingEnable) values(2,1,'Array',1,?)", o.apOff ? 0 : 1)
+  if (o.subArray) r("insert into SourceGroups(SourceGroupId,Type,Name,OrderIndex,ArrayProcessingEnable) values(3,3,'Subs',2,0)")
   r("insert into ArrayProcessingSlots(SourceGroupId,Slot,Name) values(2,1,'Warm')")
   r("insert into ArrayProcessingSlots(SourceGroupId,Slot,Name) values(2,2,'Bright')")
 

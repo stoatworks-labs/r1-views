@@ -16,14 +16,20 @@ control can be copied rather than guessed. [docs/FORMAT.md](docs/FORMAT.md) has 
 > has yet pressed anything on those pages with amps attached, so treat the controls as untested
 > until somebody has. What R1 rewrites when it saves is in [docs/FORMAT.md](docs/FORMAT.md#what-r1-does-when-it-saves).
 >
-> **R1 has not yet opened a file made by the web tool** (`web/`). Open its output in R1
-> (Configuration mode, offline) and look at every new view before it goes anywhere near a show.
+> **The web tool's output** (`web/`) has been opened by R1 3.42.1 (a user's D20 rig,
+> 8 December 2026), which then refused Show mode over 25 controls: CPL on subwoofers, and
+> ArrayProcessing lamps on arrays with ArrayProcessing off
+> ([#5](https://github.com/stoatworks-labs/r1-views/issues/5)). The tool no longer writes those.
+> R1 3.46.1, offline, opens the same project's pages and goes to Show mode, but it did that with
+> the 25 controls in as well, so it proves less than it sounds. Nobody has yet reported 3.42.1
+> accepting the corrected file. Open the output in R1 (Configuration mode, offline), look at every
+> new view and try Show mode before it goes anywhere near a show.
 
 ## What's here
 
 | Script | What it does |
 | --- | --- |
-| `scripts/tap_view.py` | Adds a **Taps** view: one frame per `Tap …` group under `Master`, with Left and Right columns. Each Tap gets a row of mute, delay and relative-delay controls for the whole Tap. Each speaker gets a card with Channel, input and output meters, Mute, a GR lamp, Delay on/off and time, and the frequency generator (Off/Sine/Pink, frequency, level). If the project has ArrayProcessing slots, each card also gets one AP lamp per slot. |
+| `scripts/tap_view.py` | Adds a **Taps** view: one frame per `Tap …` group under `Master`, with Left and Right columns. Each Tap gets a row of mute, delay and relative-delay controls for the whole Tap. Each speaker gets a card with Channel, input and output meters, Mute, a GR lamp, Delay on/off and time, and the frequency generator (Off/Sine/Pink, frequency, level). If the project has ArrayProcessing slots, each card also gets one AP lamp per slot, on arrays that have ArrayProcessing switched on. |
 | `scripts/fader_view.py` | Adds a **Faders** view, with a frame per Tap and a Master fader. Each Left/Right pair gets one linked fader with an L and an R output meter. A speaker without a partner, or every speaker with `--no-link`, gets a fader and meter of its own. The faders are as tall as the page allows (`--size`, default 1680×900): 794 px for the amps' 63.5 dB, about 6 px per 0.5 dB step. |
 | `scripts/check.py` | Compares the result with the original and with R1's catalogue. It fails if anything outside the new view changed, a control points at a channel or group that doesn't exist, R1 has no such property for that control type, or controls overlap or stray outside their frames. New groups are allowed (for linked faders) but never inside `Master`. New `Pictures` rows are allowed only when a new Picture control uses them, and a picture is a background, so it may sit under other controls. |
 | `scripts/preview.py` | Draws a rough PNG of a view (`--view`), so you can check the layout without R1. It's a sketch, not R1's own rendering: meters show a sample level and lamps are drawn lit. |
@@ -113,6 +119,11 @@ Choices the tool makes, which you may want to argue with:
   EQ 2.
 - **CUT and CPL on a group** only when every channel in it is the same speaker. A mixed group
   gets them per channel instead.
+- **No CPL on a subwoofer**, per channel or on a group that holds one: R1 calls that control a
+  conflict and won't switch to Show mode while it's there. A channel counts as a sub if its
+  cabinet is in a SUB array, or its name contains "sub". Which functions a speaker has is in R1's
+  encrypted library, so that is as near as a project file gets.
+- **AP lamps** only on arrays with ArrayProcessing switched on, for the same reason.
 - **Filter 1's label** is "100Hz" when the channel's name contains "sub", otherwise "CUT". The amp
   decides what Filter 1 does; the label is a guess from the name.
 - **Delay limits** (`tap_view.py` does the same). A D6 or D12 channel's delay stops at 340 ms,

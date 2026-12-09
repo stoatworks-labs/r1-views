@@ -182,8 +182,8 @@ export default function App() {
             <ul>{built.c.views.map((v) => <li key={v.id}>View {v.id} <strong>{v.name}</strong>: {v.controls} controls, {v.w} × {v.h}</li>)}</ul>
             <a className="button primary" href={built.url} download={file.name.replace(/\.dbpr$/i, '') + ' + views.dbpr'}>
               Download {file.name.replace(/\.dbpr$/i, '')} + views.dbpr</a>
-            <p className="note">R1 has not yet opened a file made by this tool. Open it in R1 (Configuration mode, offline) and look at every
-              new view before it goes anywhere near a show. Your original file is unchanged.</p>
+            <p className="note">R1 has opened files made by this tool, but few. Open it in R1 (Configuration mode, offline), look at every
+              new view and try Show mode before it goes anywhere near a show. Your original file is unchanged.</p>
           </div>}
         </section>}
       </>}

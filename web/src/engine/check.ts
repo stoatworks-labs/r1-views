@@ -86,7 +86,8 @@ function compare(nu: Database, old: Database): CheckResult {
   const groups = new Set(q(nu, 'select GroupId from Groups').map((r) => r[0] as number))
   const pictures = new Set(q(nu, 'select PictureId from Pictures').map((r) => r[0] as number))
   const ap = new Set(q(nu, 'select c.DeviceId, c.AmplifierChannel, s.Slot from Cabinets c join ArrayProcessingSlots s on ' +
-    's.SourceGroupId=c.SourceGroupId').map((r) => `${r[0]}/${r[1]}/${r[2]}`))
+    's.SourceGroupId=c.SourceGroupId join SourceGroups g on g.SourceGroupId=c.SourceGroupId ' +
+    'where g.ArrayProcessingEnable').map((r) => `${r[0]}/${r[1]}/${r[2]}`))
 
   for (const v of views) {
     const rows = q(nu, 'select ControlId, Type, PosX, PosY, Width, Height, TargetType, TargetId, TargetChannel, ' +
@@ -99,7 +100,7 @@ function compare(nu: Database, old: Database): CheckResult {
     v.controls = rows.length
     for (const r of rows) {
       if (r.tp?.startsWith('ArrayProcessing_') && !ap.has(`${r.ti}/${r.tc}/${r.tr}`)) {
-        bad.push(`control ${r.cid}: channel ${r.ti}/${r.tc} has no AP slot ${r.tr}`)
+        bad.push(`control ${r.cid}: channel ${r.ti}/${r.tc} has no AP slot ${r.tr}, or its array has ArrayProcessing off`)
       }
       if (r.tt === 2 && !channels.has(`${r.ti}/${r.tc}`)) bad.push(`control ${r.cid}: no amp channel ${r.ti}/${r.tc}`)
       if (r.tt === 0 && !groups.has(r.ti)) bad.push(`control ${r.cid}: no group ${r.ti}`)

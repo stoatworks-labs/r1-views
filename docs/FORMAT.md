@@ -107,10 +107,10 @@ The control types used so far (the full list is in the project's `ControlTypes`)
 | `ChStatus_GrHead` | Meter | −32 to +32 dB (R1 help 7.4.4) | Output: GR/Headroom; 0 = full output, above = gain reduction |
 | `ChStatus_InputVoltagePeak` | Meter | dBu; −60 to +25 is my guess | Input peak (`ChStatus_InputVoltage` is the plain level) |
 | `ChStatus_Gr` | LED | | Gain reduction (also `ChStatus_Isp`, `ChStatus_Ovl`) |
-| `ArrayProcessing_Enable` | LED / Switch | `TargetRecord` = slot 1–10 | AP slot enabled; there is no single per-channel AP flag |
+| `ArrayProcessing_Enable` | LED / Switch | `TargetRecord` = slot 1–10 | AP slot enabled; there is no single per-channel AP flag. Only where the array has ArrayProcessing on (see Conflicts) |
 | `Config_Filter1` | Switch | 0..1 | CUT on a top; 100Hz / Infra on a sub. The amp's speaker setup decides which; the label on the switch is a guess from the channel's name |
 | `Config_Filter2` | Switch | 0..1 | HFA |
-| `Config_Filter3` | Digital | −9 to +5 dB, as AutoCreate writes it | CPL |
+| `Config_Filter3` | Digital | −9 to +5 dB, as AutoCreate writes it | CPL. Not on a subwoofer (see Conflicts) |
 | `Config_Eq1Enable`, `Config_Eq2Enable` | EQ / Switch | 0..1 | The EQ control for that bank, or its on/off switch (`Config_EqsEnabled` switches both). No R1-written file has yet been seen with an EQ control on bank 2 |
 | `Config_ChannelName` | Display | | The channel's name |
 | `Settings_PwrOn` | Switch | | Power |
@@ -119,7 +119,31 @@ The control types used so far (the full list is in the project's `ControlTypes`)
 for its cabinet's `SourceGroupId` (`Cabinets.DeviceId/AmplifierChannel` → `SourceGroupId`). A
 channel can drive more than one cabinet (one row of an all-D40 project has two per channel), so take each
 slot once. R1's ArrayProcessing template binds one control per slot with `TargetRecord` =
-`Slot`. A project with no slots has nothing to show.
+`Slot`. A project with no slots has nothing to show. Every line array (`SourceGroups.Type 1`)
+has all ten slot rows whether or not it uses ArrayProcessing: `Flags 1` on an empty slot (slot 1,
+`Bypass`, included), `Flags 4` on one with data. `SourceGroups.ArrayProcessingEnable` says
+whether the array uses it at all.
+
+## Conflicts
+
+R1 will not switch to Show mode while a remote control points at something its target can't do.
+It lists them in a dialog, "Conflicting remote controls", by view, control type and name. Its help
+gives the example of an HFA switch on a group where one channel's speaker setup has no HFA.
+Which functions a speaker has is in `DbRemLib.db3`, which is encrypted, so `check.py` can't test
+for it.
+
+Seen so far, on R1 3.42.1 with a D20 rig of Q1, Q10, M6 and Q-SUB
+([#5](https://github.com/stoatworks-labs/r1-views/issues/5)):
+
+- **CPL (`Config_Filter3`) on a subwoofer**, on the channel and on a group of them. The Q1, Q10
+  and M6 channels and groups had CPL controls too and were not listed. A sub is taken to be a
+  channel with a cabinet in a SUB array (`SourceGroups.Type 3`), or with "sub" in its name.
+- **`ArrayProcessing_Enable` lamps on arrays with `ArrayProcessingEnable` 0.** The slots were all
+  empty as well, so whether a lamp on an empty slot of an array with ArrayProcessing on is a
+  conflict is unverified.
+
+R1 3.46.1, offline, went to Show mode with the same 25 controls on the pages and showed no
+dialog. Whether that's the version or something else about the two setups is unknown.
 
 The frequency generator is per channel (R1 help 7.4.5). R1's help lists it for every amp. On an amp
 that turns out not to have it, R1 should grey the controls out rather than refuse the file, but

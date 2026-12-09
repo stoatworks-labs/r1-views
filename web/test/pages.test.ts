@@ -104,6 +104,36 @@ describe('every page passes both checks', () => {
     expect(p.channels.get('3/3')!.ap.map((a) => a.slot)).toEqual([1, 2])
   })
 
+  // r1-views#5: R1 3.42.1 would not go to Show mode with these on the page.
+  it('no AP lamps where the array has ArrayProcessing off', async () => {
+    const SQL = await sql()
+    const db = new SQL.Database(await fixture({ apOff: true }))
+    const p = readProject(db)
+    db.close()
+    expect([...p.channels.values()].filter((c) => c.ap.length)).toEqual([])
+    const page = stripsPage(p, defaultSections(p).map(section))
+    expect(page.ctls.filter((c) => c.tp === 'ArrayProcessing_Enable')).toEqual([])
+  })
+
+  it('no CPL on a subwoofer, by SUB array or by name', async () => {
+    const SQL = await sql()
+    const db = new SQL.Database(await fixture({ subArray: true }))
+    const p = readProject(db)
+    db.close()
+    const subs = [...p.channels.values()].filter((c) => c.sub).map((c) => `${c.dev}/${c.ch}`)
+    expect(subs).toEqual(['1/2', '1/4', '3/3', '3/4'])   // three by name, Balcony by its array
+    for (const page of allPages(p)) {
+      const cpl = page.ctls.filter((c) => c.tp === 'Config_Filter3')
+      expect(cpl.filter((c) => c.tt === 2 && subs.includes(`${c.ti}/${c.tc}`))).toEqual([])
+      for (const c of cpl.filter((c) => c.tt === 0)) {
+        const members = p.folders.get(c.ti)!.direct.map((m) => `${m.dev}/${m.ch}`)
+        expect(members.filter((m) => subs.includes(m))).toEqual([])
+      }
+    }
+    const eq = eqPage(p, defaultSections(p).map(section))
+    expect(eq.ctls.filter((c) => c.tp === 'Config_Filter3' && c.tt === 2).length).toBe(8)   // the tops keep theirs
+  })
+
   it('the built-in strips are tidy', () => {
     for (const s of BUILTIN_STRIPS) expect([s.id, stripProblems(s)]).toEqual([s.id, []])
   })

@@ -7,7 +7,7 @@
 // sit on different banks: by default Master on EQ 2 and the sections on EQ 1,
 // the bank AutoCreate's own EQ views use, so this page and those agree.
 import { PageBuilder, group, type Page } from '../page.ts'
-import { membersOf, oneSpeakerType, type Project, type Section } from '../project.ts'
+import { anySub, membersOf, oneSpeakerType, type Project, type Section } from '../project.ts'
 import { drawStrip, TUNING_ROW, type Strip } from '../strips.ts'
 
 const M = 16
@@ -52,7 +52,7 @@ export function eqPage(p: Project, sections: Section[], o: EqOptions = eqDefault
     b.eqSwitch(sx, y + 66, SIDE, 24, 'EQ 2', j, g, 'Config_Eq2Enable')
     if (sec) {
       if (oneSpeakerType(p, members)) {
-        const sub = /sub/i.test(sec.name)
+        const sub = anySub(p, members) || /sub/i.test(sec.name)
         b.filter1(sx, y + 126, SIDE, 24, sub ? '100Hz' : 'CUT', j, g)
         if (!sub) b.cpl(sx, y + 156, SIDE, 24, 'CPL', j, g)
       } else {

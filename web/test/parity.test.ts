@@ -51,7 +51,7 @@ describe('parity with the Python scripts', () => {
   // ±339.5), a D20 goes to 10 s (±9999.5).  And a channel with two cabinets,
   // as some real rigs have, still gets each ArrayProcessing slot's lamp once.
   for (const [tag, opts, span] of [['taps', {}, 339.5], ['taps-no-d6', { noD6: true }, 9999.5],
-    ['taps-two-cabinets', { twoCabinets: true }, 339.5]] as const) {
+    ['taps-two-cabinets', { twoCabinets: true }, 339.5], ['taps-ap-off', { apOff: true }, 339.5]] as const) {
     it(`Strips page with the Speaker card = tap_view.py (${tag})`, async () => {
       const { py, ts, src, input } = await both('tap_view.py', (p) =>
         stripsPage(p, defaultSections(p).map(section)), tag, [], opts)

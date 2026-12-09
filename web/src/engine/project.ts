@@ -10,7 +10,12 @@ export interface Member { name: string; dev: number; ch: number }
 
 export interface Channel extends Member {
   speakerId: number | null
-  /** ArrayProcessing slots this channel can recall, via its cabinet's source group. */
+  /** Drives a subwoofer: a cabinet in a SUB array (SourceGroups.Type 3), or
+   * failing that a name with "sub" in it.  R1 knows which functions a speaker
+   * has; its library is encrypted, so this is the nearest a project file gets. */
+  sub: boolean
+  /** ArrayProcessing slots this channel can recall, via its cabinet's source
+   * group, and only where that array has ArrayProcessing switched on. */
   ap: { slot: number; name: string }[]
 }
 
@@ -59,7 +64,8 @@ export function readProject(db: Database): Project {
   for (const [dev, ch, name] of q(db,
     'select DeviceId, AmplifierChannel, Name from AmplifierChannels order by DeviceId, AmplifierChannel')) {
     channels.set(key(dev as number, ch as number), {
-      dev: dev as number, ch: ch as number, name: String(name ?? ''), speakerId: null, ap: [],
+      dev: dev as number, ch: ch as number, name: String(name ?? ''), speakerId: null,
+      sub: /sub/i.test(String(name ?? '')), ap: [],
     })
   }
   // A channel can drive several cabinets (two per channel on one row of an all-D40 project), so take
@@ -69,10 +75,21 @@ export function readProject(db: Database): Project {
     const c = channels.get(key(dev as number, ch as number))
     if (c) c.speakerId = spk as number
   }
+  for (const [dev, ch] of q(db,
+    'select distinct c.DeviceId, c.AmplifierChannel from Cabinets c ' +
+    'join SourceGroups g on g.SourceGroupId = c.SourceGroupId where g.Type = 3')) {
+    const c = channels.get(key(dev as number, ch as number))
+    if (c) c.sub = true
+  }
+  // Every line array has ten slot rows whether or not it uses ArrayProcessing.
+  // With it off, R1 calls a control on a slot a conflict and will not go to
+  // Show mode (r1-views#5), so only arrays with it on count.
   if (one(db, "select 1 from sqlite_master where name='ArrayProcessingSlots'")) {
     for (const [dev, ch, slot, sname] of q(db,
       'select distinct c.DeviceId, c.AmplifierChannel, s.Slot, s.Name from Cabinets c ' +
-      'join ArrayProcessingSlots s on s.SourceGroupId = c.SourceGroupId order by s.Slot')) {
+      'join ArrayProcessingSlots s on s.SourceGroupId = c.SourceGroupId ' +
+      'join SourceGroups g on g.SourceGroupId = c.SourceGroupId ' +
+      'where g.ArrayProcessingEnable order by s.Slot')) {
       const c = channels.get(key(dev as number, ch as number))
       if (c && !c.ap.some((a) => a.slot === slot)) c.ap.push({ slot: slot as number, name: String(sname ?? '') })
     }
@@ -196,4 +213,10 @@ export function delayCeiling(p: Project, members: Member[]): number {
 export function oneSpeakerType(p: Project, members: Member[]): boolean {
   const ids = new Set(members.map((m) => p.channels.get(key(m.dev, m.ch))?.speakerId ?? null))
   return ids.size === 1 && !ids.has(null)
+}
+
+/** True when any of these channels drives a subwoofer.  A sub has no CPL, and
+ * R1 refuses Show mode while a CPL control points at one (r1-views#5). */
+export function anySub(p: Project, members: Member[]): boolean {
+  return members.some((m) => p.channels.get(key(m.dev, m.ch))?.sub ?? /sub/i.test(m.name))
 }

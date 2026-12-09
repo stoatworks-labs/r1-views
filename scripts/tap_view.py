@@ -33,11 +33,15 @@ def main():
     # group.  A channel can drive several cabinets (one row of an all-D40
     # project had two per channel), and with AP slots on their source group each slot came back
     # once per cabinet, so take each slot once, as the web engine does.
+    # Every line array has ten slot rows whether or not it uses AP.  With it
+    # off, R1 calls a control on a slot a conflict and will not go to Show
+    # mode (r1-views#5), so only arrays with ArrayProcessing on get lamps.
     ap = {}
     for dev, ch, slot, sname in v.q(
             "select distinct c.DeviceId, c.AmplifierChannel, s.Slot, s.Name from Cabinets c "
             "join ArrayProcessingSlots s on s.SourceGroupId = c.SourceGroupId "
-            "order by s.Slot"):
+            "join SourceGroups g on g.SourceGroupId = c.SourceGroupId "
+            "where g.ArrayProcessingEnable order by s.Slot"):
         slots = ap.setdefault((dev, ch), [])
         if all(have != slot for have, _ in slots):
             slots.append((slot, sname))

@@ -7,7 +7,7 @@
 // tap-wide row of scripts/tap_view.py, element for element, so the Strips page
 // with them reproduces the Taps view (test/parity.test.ts).
 import { chan, group, type PageBuilder, type Target } from './page.ts'
-import { delayCeiling, key, maxDelay, oneSpeakerType, type Member, type Project } from './project.ts'
+import { anySub, delayCeiling, key, maxDelay, oneSpeakerType, type Member, type Project } from './project.ts'
 
 export type StripTarget = 'channel' | 'group'
 
@@ -75,6 +75,14 @@ const amp = (c: StripContext) => c.p.devices.get(c.members[0]?.dev ?? -1)
 function sameSpeaker(c: StripContext, what: string): boolean {
   if (!c.isGroup || oneSpeakerType(c.p, c.members)) return true
   c.notes.push(`${c.name}: no group ${what}, because its channels drive different loudspeakers`)
+  return false
+}
+
+/** CPL nowhere near a subwoofer: R1 lists a CPL control on one as a conflict
+ * and will not switch to Show mode until it is gone (r1-views#5). */
+function hasCpl(c: StripContext): boolean {
+  if (!anySub(c.p, c.members)) return sameSpeaker(c, 'CPL')
+  c.notes.push(c.isGroup ? `${c.name}: no group CPL, because it holds subwoofers` : `${c.name}: no CPL, as a subwoofer has none`)
   return false
 }
 
@@ -174,8 +182,8 @@ export const KINDS: Kind[] = [
   },
   {
     kind: 'cpl', title: 'CPL', t: 3, w: 90, h: 24, targets: ['channel', 'group'], label: 'CPL', labelPos: 1,
-    help: 'Coupling filter, -9 to +5 dB. A group gets one only if all its channels drive the same loudspeaker.',
-    build: (b, x, y, w, h, dn, j, c) => { if (sameSpeaker(c, 'CPL')) b.cpl(x, y, w, h, dn, j, c.target, 1) },
+    help: 'Coupling filter, -9 to +5 dB. Subwoofers have none, so they are skipped. A group gets one only if all its channels drive the same loudspeaker.',
+    build: (b, x, y, w, h, dn, j, c) => { if (hasCpl(c)) b.cpl(x, y, w, h, dn, j, c.target, 1) },
   },
   {
     kind: 'eq1On', title: 'EQ 1 on', t: 4, w: 60, h: 24, targets: ['channel', 'group'], label: 'EQ 1', labelPos: 0,
